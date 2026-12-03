@@ -13,21 +13,14 @@
 # - one or more tags of your choice.
 
 import sys
-song = {
-    "title":[],
-    "artist":[],
-    "album":[],
-    "music genre":[],
-    "duration":[],
-    "rating":[],
-    "listening status":[],
-    "favorite song":[],
-    "tags":[]
-}
 
+SYMBOLS = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
+SYMBOLS2 = "!\"#$%&'()*+-./:;<=>?@[\\]^_`{|}~"
+SYMBOLS3 = "$|"
+ALPHABET = "qwertyuiopasdfghjklzxcvbnmQWERTYUIOPASDFGHJKLZXCVBNM"
 playlist = {
     "name":[],
-    "song_index":[]
+    "songs":[]
 }
 # MANAGE SONGS
 def add_song():
@@ -121,6 +114,9 @@ def add_song():
         temp_tag = input("Enter song's tag: ").title().strip()
         if temp_tag == "":
             print("invalid tag name")
+            continue
+        elif "$" in temp_tag or "|" in temp_tag:
+            print("Invalid tag name")
             continue
         elif invalid_symbol in temp_tag:
             print("invalid tag name")
@@ -296,6 +292,9 @@ def change_song_information():
                             tag = input("Tag: ").strip().title()
                             if tag == "":
                                 print('Invalid tag')
+                                continue
+                            elif "$" in tag or "|" in tag:
+                                print("Invalid tag name")
                                 continue
                             elif ILLEGAL_SYMBOL in tag:
                                 print("Invalid tag")
@@ -627,17 +626,165 @@ def filter_by_rating():
             print("Insert a numeric value")
 #SEARCH AND FILTER
 def combine_filters():
+    global song
     if len(song["rating"]) == 0:
         print("No songs in library")
         input("Press ENTER to continue")
         return
     while True:
-        pass
-        # Need Help
-
-
-
-
+        to_filter = True
+        print("Filter by :")
+        print("""
+        1. Filter by rating
+        2. Filter by genre
+        3. Filter by status
+        4. Filter by favorite songs""")
+        filter_by = input("Please select, to select multiple options\n use , EX. 1,4").strip()
+        if filter_by == "":
+            print("Invalid option")
+            continue
+        elif len(filter_by) > 12:
+            print("Invalid option")
+            continue
+        filtering = True
+        while filtering:
+            if filter_by.find(" ") != -1:
+                filter_by = filter_by.replace(" ", "")
+            elif filter_by.find(" ") == -1:
+                filtering = False
+        filter_split = filter_by.split(",")
+        filter_rating = False
+        filter_genre = False
+        filter_status = False
+        filter_favorite = False
+        for i in filter_split:
+            if i == "1":
+                filter_rating = True
+            if i == "2":
+                filter_genre = True
+            if i == "3":
+                filter_status = True
+            if i == "4":
+                filter_favorite = True
+        if filter_rating:
+            while True:
+                try:
+                    rating = float(input("Filter by rating: "))
+                    if rating < 0 or rating > 10:
+                        print("Invalid rating")
+                        continue
+                    else:
+                        filtered_rating = set()
+                        songs_found_rating = False
+                        for songs, ratingsong in zip(song["title"], song["rating"]):
+                            if ratingsong >= rating:
+                                songs_found_rating = True
+                                filtered_rating.add(songs)
+                        if songs_found_rating == False:
+                            print("No songs with this rating or above")
+                            break
+                        elif songs_found_rating == True:
+                            print("Filtered by rating")
+                            break
+                except ValueError:
+                    print("Insert a numeric value")
+                    continue
+        if filter_genre:
+            while True:
+                genre = input("Filter by genre: ").upper().strip()
+                if genre == "":
+                    print("Invalid genre")
+                    continue
+                genre_check = False
+                for i in song["music genre"]:
+                    if i.upper() == genre:
+                        genre_check = True
+                if genre_check == False:
+                    print("Genre not found")
+                    continue
+                else:
+                    filtered_genre = set()
+                    songs_found_genre = False
+                    for songs, genres in zip(song["title"], song["music genre"]):
+                        if genres.upper() == genre:
+                            songs_found_genre = True
+                            filtered_genre.add(songs)
+                    if songs_found_genre == False:
+                        print("No songs with this genre")
+                        break
+                    elif songs_found_genre == True:
+                        print(f"Filtered by genre")
+                        break
+        if filter_status:
+            while True:
+                songs_found_status = False
+                filtered_by_status = set()
+                print("""
+                1. To Listen
+                2. Listened""")
+                try:
+                    select = int(input("Select an option: "))
+                    if select == 1:
+                        for songs, status in zip(song["title"], song["listening status"]):
+                            if status == "To Listen":
+                                songs_found_status = True
+                                filtered_by_status.add(songs)
+                        if songs_found_status == False:
+                            print("No songs with this status")
+                            break
+                        if songs_found_status == True:
+                            print("Filtered by status")
+                            break
+                    elif select == 2:
+                        for songs, status in zip(song["title"], song["listening status"]):
+                            if status == "Listened":
+                                songs_found_status = True
+                                filtered_by_status.add(songs)
+                        if songs_found_status == False:
+                            print("No songs with this status")
+                            break
+                        if songs_found_status == True:
+                            print("Filtered by status")
+                            break
+                    else:
+                        print("Invalid option")
+                        continue
+                except ValueError:
+                    print("Insert a numeric value")
+                    continue
+        if filter_favorite:
+            while True:
+                songs_found_favorite = False
+                filtered_by_favorite = set()
+                for songs, favorites in zip(song["title"], song["favorite song"]):
+                    if favorites == True:
+                        songs_found_favorite = True
+                        filtered_by_favorite.add(songs)
+                if songs_found_favorite == False:
+                    print("No Favorite songs yet")
+                    break
+                if songs_found_favorite == True:
+                    print("Filtered by favorite songs")
+                    break
+        all_songs = set(song["title"])
+        if filter_rating:
+            all_songs = all_songs & filtered_rating
+        if filter_genre:
+            all_songs = all_songs & filtered_genre
+        if filter_status:
+            all_songs = all_songs & filtered_by_status
+        if filter_favorite:
+            all_songs = all_songs & filtered_by_favorite
+        if len(all_songs) == 0:
+            print("No songs match these filters")
+            input("Press ENTER to continue...")
+            return
+        else:
+            print("Filtered songs:")
+            for i, songs in enumerate(all_songs, start=1):
+                print(f"{i}. {songs}")
+            input("Press ENTER to continue")
+            return
 # Search and filter
 # - Let the user search by title, artist, album, or tag.
 # - Search should accept part of a word and ignore uppercase and lowercase differences.
@@ -660,23 +807,294 @@ def search_and_filter():
         try:
             select = int(input("Select an option: "))
             if select == 1:
-                pass
+                search_song()
             elif select == 2:
-                pass
+                show_songs_by_genre()
             elif select == 3:
-                pass
+                show_songs_by_status()
             elif select == 4:
-                pass
+                show_only_favorite_songs()
             elif select == 5:
-                pass
+                filter_by_rating()
             elif select == 6:
-                pass
+                combine_filters()
             elif select == 0:
                 return
         except ValueError:
             print("Insert a numeric value")
             continue
 
+
+#ORGANIZE SONGS AND SHOW STATISTICS
+def show_songs_alphabetically():
+    if len(song["rating"]) == 0:
+        print("No songs in library")
+        input("Press ENTER to continue")
+        return
+    while True:
+        print("""
+        1. Show songs alphabetically by Title
+        2. Show songs alphabetically by Artist
+        
+        0. CANCEL
+        """)
+        try:
+            select = int(input("Select an option: "))
+            if select == 1:
+                for song_title, song_artist in sorted(zip(song["title"], song["artist"])):
+                    print(f"{song_title} - {song_artist}")
+                input("Press ENTER to continue...")
+                return
+            elif select == 2:
+                for song_artist, song_title in sorted(zip(song["artist"], song["title"])):
+                    print(f"{song_title} - {song_artist}")
+                input("Press ENTER to continue...")
+                return
+            elif select == 0:
+                return
+            else:
+                print("Invalid option")
+                continue
+        except ValueError:
+            print("Insert a numeric value")
+            continue
+#ORGANIZE SONGS AND SHOW STATISTICS
+def show_songs_by_rating_or_duration():
+    while True:
+        if len(song["rating"]) == 0:
+            print("No songs in library")
+            return
+        else:
+            print("""
+            1. Show songs by Rating
+            2. Show songs by Duration
+            
+            0. CANCEL""")
+            try:
+                select = int(input("Select an option: "))
+                if select == 1:
+                    while True:
+                        print("""
+                        1. Ascending
+                        2. Descending
+                        """)
+                        try:
+                            select = int(input("Select an option: "))
+                            if select == 1:
+                                z = 0
+                                for song_rating, song_title in sorted(zip(song["rating"], song["title"])):
+                                    z = z + 1
+                                    print(f"{z} - Rating : {song_rating} - Title : {song_title}")
+                                input("Press ENTER to continue...")
+                                return
+                            elif select == 2:
+                                z = 0
+                                for song_rating, song_title in sorted(zip(song["rating"], song["title"]), reverse=True):
+                                    z = z + 1
+                                    print(f"{z} - Rating : {song_rating} - Title : {song_title}")
+                                input("Press ENTER to continue...")
+                                return
+                            else:
+                                print("Invalid option")
+                                continue
+                        except ValueError:
+                            print("Insert a numeric value")
+                            continue
+
+                elif select == 2:
+                    while True:
+                        print("""
+                        1. Ascending
+                        2. Descending""")
+                        try:
+                            select = int(input("Select an option: "))
+                            if select == 1:
+                                z = 0
+                                for song_duration, song_title in sorted(zip(song["duration"], song["title"])):
+                                    z = z + 1
+                                    print(f"{z} - Duration: {song_duration} - Title : {song_title}")
+                                input("Press ENTER to continue...")
+                                return
+                            elif select == 2:
+                                z = 0
+                                for song_duration, song_title in sorted(zip(song["duration"], song["title"]), reverse=True):
+                                    z = z + 1
+                                    print(f"{z} - Duration: {song_duration} - Title : {song_title}")
+                                input("Press ENTER to continue...")
+                                return
+                            else:
+                                print("Invalid option")
+                                continue
+                        except ValueError:
+                            print("Insert a numeric value")
+                            continue
+                elif select == 0:
+                    return
+            except ValueError:
+                print("Insert a numeric value")
+                continue
+#ORGANIZE SONGS AND SHOW STATISTICS
+def create_playlist():
+    if len(song["rating"]) == 0:
+        print("No songs in library")
+        return
+    while True:
+        playlist_name = input("Enter playlist name: ").strip().title()
+        if playlist_name == "":
+            print("Invalid playlist name")
+            continue
+        elif playlist_name in playlist['name']:
+            print("Playlist already exists")
+            continue
+        elif len(playlist_name) < 4:
+            print("Invalid playlist name")
+            continue
+        else:
+            break
+
+    while True:
+        for i, songs in enumerate(song["title"]):
+            print(f"{i}. {songs}")
+        select = input("Which songs would you like to add to the playlist ?\n you can add multiple songs separated by a comma\n EX. 0,3,4,7\n --->> : ").strip()
+        filtering = True
+        songs_to_add = []
+        while filtering:
+            select = select.replace(" ", "")
+            if select.find(" ") == -1:
+                filtering = False
+        temp_songs = select.split(",")
+        temp_songs_1 = [i for i in temp_songs if i.isdigit()]
+        selected_songs = [int(i) for i in temp_songs_1 if int(i) >= 0 and int(i) < len(song["title"])]
+        selected_songs = set(selected_songs)
+        for i in selected_songs:
+            songs_to_add.append(song["title"][i])
+        playlist["name"].append(playlist_name)
+        playlist["songs"].append(songs_to_add)
+        print("Playlist created")
+        input("Press ENTER to continue...")
+        return
+#ORGANIZE SONGS AND SHOW STATISTICS
+def add_songs_to_playlist():
+    if len(song["rating"]) == 0:
+        print("No songs in library")
+        return
+    while True:
+        playlist_name = input("Enter playlist name: ").strip().upper()
+        if playlist_name == "":
+            print("Invalid playlist name")
+            continue
+        found = False
+        for i in playlist["name"]:
+            if i.upper() == playlist_name:
+                print("Playlist Found")
+                x = playlist["name"].index(i)
+                found = True
+                break
+        if found == False:
+            print("Playlist not found")
+            input("Press ENTER to continue...")
+            return
+        break
+    while True:
+        for i, songs in enumerate(song["title"]):
+            print(f"{i}. {songs}")
+        select = input(
+            "Which songs would you like to add to the playlist ?\n you can add multiple songs separated by a comma\n EX. 0,3,4,7\n --->> : ").strip()
+        filtering = True
+        songs_to_add = []
+        while filtering:
+            select = select.replace(" ", "")
+            if select.find(" ") == -1:
+                filtering = False
+        temp_songs = select.split(",")
+        temp_songs_1 = [i for i in temp_songs if i.isdigit()]
+        selected_songs = [int(i) for i in temp_songs_1 if int(i) >= 0 and int(i) < len(song["title"])]
+        selected_songs = set(selected_songs)
+        for i in selected_songs:
+            songs_to_add.append(song["title"][i])
+        new_songs_added = False
+        for i in songs_to_add:
+            if i not in playlist["songs"][x]:
+                new_songs_added = True
+                playlist["songs"][x].append(i)
+        if new_songs_added:
+            print("Songs added to playlist")
+            input("Press ENTER to continue...")
+            return
+        if new_songs_added == False:
+            print("No new songs added")
+            input("Press ENTER to continue...")
+            return
+#ORGANIZE SONGS AND SHOW STATISTICS
+def remove_from_playlist():
+    if len(playlist["songs"]) == 0:
+        print("No playlists found")
+        return
+    while True:
+        for i, titles in enumerate(playlist["name"]):
+            print(f"{i}. Playlist name {titles}")
+        try:
+            select = int(input("Select an option: "))
+            if select >= len(playlist["name"]) or select < 0:
+                print("Invalid option")
+                continue
+            else:
+                break
+        except ValueError:
+            print("Insert a numeric value")
+            continue
+    while True:
+        print([f"{i}. {titles}" for i, titles in enumerate(playlist["songs"][select])])
+        try:
+            choice = int(input("Which song do you want to remove ?: "))
+            if choice >= len(playlist["songs"][select]) or choice < 0:
+                print("Invalid option")
+                continue
+            else:
+                del playlist["songs"][select][choice]
+                print("Song removed")
+                input("Press ENTER to continue...")
+                return
+        except ValueError:
+            print("Insert a numeric value")
+            continue
+#ORGANIZE SONGS AND SHOW STATISTICS
+def show_playlist():
+    if len(playlist["songs"]) == 0:
+        print("No playlists found")
+        return
+    while True:
+        print([f"{i}. {title}" for i, title in enumerate(playlist["name"])])
+        try:
+            choice = int(input("Which Playlist do you want to see ?: "))
+            if choice >= len(playlist["name"]) or choice < 0:
+                print("Invalid option")
+                continue
+            else:
+                for i, songs in enumerate(playlist["songs"][choice]):
+                    print(f"{i}. {songs}")
+                input("Press ENTER to continue...")
+                return
+        except ValueError:
+            print("Insert a numeric value")
+            continue
+#ORGANIZE SONGS AND SHOW STATISTICS
+def show_statistics():
+    print("Total number of songs in library : ", end="")
+    print(len(song["title"]))
+    x = 0
+    for i in song["listening status"]:
+        if i == "Listened":
+            x = x + 1
+    print("Number of songs you listened to :",x)
+    z = 0
+    for i in song["favorite song"]:
+        if i == True:
+            z = z +1
+    print("You have", z, "favorite songs")
+    print("Total duration of the collections is :", sum(song["duration"]))
+    input("Press ENTER to continue...")
+    return
 # Organize songs and show statistics
 # - Show songs alphabetically by title or artist.
 # - Show songs by rating or duration, in ascending or descending order.
@@ -693,24 +1111,26 @@ def organize_and_show_statistics():
         3. Create playlist
         4. Add songs to playlist
         5. Remove songs from playlist
-        6. Show statistics
+        6. Show Playlist
+        7. Show statistics
         
         0. Cancel
         """)
+        # You have the option to add songs when you create the playlist
         try:
             select = int(input("Select an option: "))
             if select == 1:
-                pass
+                show_songs_alphabetically()
             elif select == 2:
-                pass
+                show_songs_by_rating_or_duration()
             elif select == 3:
-                pass
+                create_playlist()
             elif select == 4:
-                pass
+                add_songs_to_playlist()
             elif select == 5:
-                pass
+                remove_from_playlist()
             elif select == 6:
-                pass
+                show_playlist()
             elif select == 0:
                 return
         except ValueError:
@@ -733,12 +1153,53 @@ def save_program():
         try:
             select = int(input("Select an option: "))
             if select == 1:
-                pass
+                with open("song.txt", "w",encoding="utf-8") as f:
+                    f.write("|".join(song["title"]))
+                    f.write("\n")
+                    f.write("|".join(song["artist"]))
+                    f.write("\n")
+                    f.write("|".join(song["album"]))
+                    f.write("\n")
+                    f.write("|".join(song["music genre"]))
+                    f.write("\n")
+
+
+                    x = [str(i) for i in song["duration"]]
+                    f.write("|".join(x))
+                    f.write("\n")
+                    y = [str(i) for i in song["rating"]]
+                    f.write("|".join(y))
+                    f.write("\n")
+
+
+                    f.write("|".join(song["listening status"]))
+                    f.write("\n")
+
+
+                    z = [str(i) for i in song["favorite song"]]
+                    f.write("|".join(z))
+                    f.write("\n")
+
+
+                    f.write("$".join(song["tags"]))
+                    f.write("\n")
+                    print("Songs saved")
+                with open("playlist.txt", "w",encoding="utf-8") as f:
+                    f.write("|".join(playlist["name"]))
+                    f.write("\n")
+                    temp = ["|".join(i) for i in playlist["songs"]]
+                    result = "$".join(temp)
+                    f.write(result)
+                    f.write("\n")
+                    print("Playlist saved")
+                    input("Press ENTER to continue...")
+                    return
             elif select == 0:
                 return
         except ValueError:
             print("Insert a numeric value")
             continue
+
 
 
 def main_menu():
@@ -754,13 +1215,13 @@ def main_menu():
         try:
             select = int(input("Select an option: "))
             if select == 1:
-                pass
+                manage_songs()
             elif select == 2:
-                pass
+                search_and_filter()
             elif select == 3:
-                pass
+                organize_and_show_statistics()
             elif select == 4:
-                pass
+                save_program()
             elif select == 0:
                 sys.exit("See you soon")
         except ValueError:
@@ -768,9 +1229,70 @@ def main_menu():
             continue
 
 
+def initialization():
+    global song
+    global playlist
+    while True:
+        try:
+            with open("song.txt", "r", encoding="utf-8") as f:
+                everything = f.readlines()
+                if len(everything) >= 8:
+                    everything = [i.strip() for i in everything]
+                if len(everything) != 9:
+                    song = {
+                        "title": [],
+                        "artist": [],
+                        "album": [],
+                        "music genre": [],
+                        "duration": [],
+                        "rating": [],
+                        "listening status": [],
+                        "favorite song": [],
+                        "tags": []
+                    }
+                    break
+                else:
+                    for i in everything:
+                        if len(everything) == 9:
+                            song["title"] = everything[0].split("|")
+                            song["artist"] = everything[1].split("|")
+                            song["album"] = everything[2].split("|")
+                            song["music genre"] = everything[3].split("|")
+                            song["duration"] = [float(i) for i in everything[4].split("|")]
+                            song["rating"] = [float(i) for i in everything[5].split("|")]
+                            song["listening status"] = everything[6].split("|")
+                            song["favorite song"] = [i == "True" for i in everything[7].split("|")]
+                            song["tags"] = everything[8].split("$")
+                        break
+                    break
+        except FileNotFoundError:
+            with open("song.txt", "w", encoding="utf-8") as f:
+                f.close()
+                break
+    while True:
+        try:
+            with open("playlist.txt", "r", encoding="utf-8") as f:
+                everything = f.readlines()
+                if len(everything) > 2 or len(everything) < 2 :
+                    playlist = {
+                        "name":[],
+                        "songs":[]
+                    }
+                    break
+                else:
+                    playlist["name"] = everything[0].strip().split("|")
+                    temp = everything[1].strip().split("$")
+                    playlist["songs"] = [i.split("|") for i in temp]
+                    break
+        except FileNotFoundError:
+            with open("playlist.txt", "w", encoding="utf-8") as f:
+                f.close()
+                return
+    return
 
 
-
+initialization()
+main_menu()
 # How I will grade the project
 # The project will be scored out of 100 points:
 # - Correct song management — 20 points
